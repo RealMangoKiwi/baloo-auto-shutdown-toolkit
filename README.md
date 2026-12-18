@@ -253,6 +253,8 @@ The source is in `src/`. It's a .NET Framework 4.8 WinForms project with no thir
 
 The `.exe` is in `src/bin/Release/net48/`.
 
+**Publishing a release:** on GitHub, open **Releases**, click **Draft a new release**, type a new tag such as `v6.5.0` on `main`, and click **Publish**. The build workflow attaches `BalooAutoShutdown.zip` to it a few minutes later.
+
 | Source file | Contents |
 |---|---|
 | `Program.cs` | Start-up, admin check, `/silent` `/status` `/remove` |
