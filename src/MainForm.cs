@@ -898,10 +898,22 @@ namespace BalooAutoShutdown
                 bool existed = await Task.Run(() => ShutdownTask.Delete(name));
                 if (existed) _log.Ok("Task '" + name + "' deleted");
                 else _log.Info("Task '" + name + "' was not there");
+                await RemoveOldTasksAsync(name);
             }
             catch (Exception ex) { _log.Error("Could not delete the task: " + ex.Message); }
             finally { SetBusy(false); }
             await RefreshStatusAsync();
+        }
+
+        /// <summary>Deletes this toolkit's tasks under any name but 'keep' (left by a task rename).</summary>
+        private async Task RemoveOldTasksAsync(string keep)
+        {
+            try
+            {
+                foreach (string old in await Task.Run(() => ShutdownTask.DeleteOthers(keep)))
+                    _log.Ok("Removed old task '" + old + "' (task name was changed)");
+            }
+            catch (Exception ex) { _log.Warn("Could not check for a task under an old name: " + ex.Message); }
         }
 
         private async Task TestWarningAsync()
@@ -1029,6 +1041,7 @@ namespace BalooAutoShutdown
                 finally { _loading = wasLoading; }
 
                 await Task.Run(() => ShutdownTask.Register(c));
+                await RemoveOldTasksAsync(c.TaskName);   // else a task under an old name keeps running unpaused
                 _log.Ok(c.IsPaused
                     ? "Paused: no " + c.ActionWord + " before " + c.PauseUntil.Value.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)
                     : "Shutdowns resumed: " + c.ScheduleText);

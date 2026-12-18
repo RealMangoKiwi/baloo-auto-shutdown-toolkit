@@ -51,4 +51,5 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create ${{ github.ref_name }} BalooAutoShutdown.zip --generate-notes --repo ${{ github.repository }}
+          TAG: ${{ github.ref_name }}   # via env so the tag name is never run as shell code
+        run: gh release create "$TAG" BalooAutoShutdown.zip --generate-notes --repo "$GITHUB_REPOSITORY"

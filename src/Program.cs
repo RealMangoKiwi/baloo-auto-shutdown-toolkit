@@ -141,6 +141,8 @@ namespace BalooAutoShutdown
             AppConfig cfg = AppConfig.Load(AppConfig.DefaultPath);
             bool existed = ShutdownTask.Delete(cfg.TaskName);
             Console.WriteLine(existed ? "Task '" + cfg.TaskName + "' deleted." : "There was no task called '" + cfg.TaskName + "'.");
+            foreach (string old in ShutdownTask.DeleteOthers(cfg.TaskName))
+                Console.WriteLine("Task '" + old + "' (old name) deleted.");
             return 0;
         }
 
