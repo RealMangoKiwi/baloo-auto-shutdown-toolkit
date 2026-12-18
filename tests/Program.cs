@@ -6,6 +6,8 @@ class T
 {
     static int fail;
     static void Check(string name, bool ok) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) fail++; }
+    // Windows refuses File.ReadAllText while the logger holds the file open for writing.
+    static string ReadShared(string path) { using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var r = new StreamReader(fs)) return r.ReadToEnd(); }
     static StartupItem It(string name, string cmd) { return new StartupItem { Name = name, Command = cmd }; }
     static int Main()
     {
@@ -80,7 +82,7 @@ class T
         try { throw new InvalidOperationException("boom", new IOException("inner")); }
         catch (Exception ex) { log.LogException("test", ex); }
         log.WriteSummary("test");
-        string text = File.ReadAllText(log.FilePath);   // readable while the logger has it open
+        string text = ReadShared(log.FilePath);   // readable while the logger has it open
         Check("lines have ms timestamp and elapsed", System.Text.RegularExpressions.Regex.IsMatch(text, @"\[\d\d:\d\d:\d\d\.\d{3} \+ *\d+\.\d{3}s\]"));
         Check("debug hidden until Verbose", !text.Contains("hidden debug") && text.Contains("visible debug"));
         Check("detail only in window when Verbose", !shown.Any(x => x.Contains("file only")) && shown.Any(x => x == "Detail:visible debug"));
@@ -92,7 +94,7 @@ class T
         log.ResetCounts();                       // a setup starts
         log.AddTiming("WiFi", 50);
         log.WriteSummary("setup2");
-        string t2 = File.ReadAllText(log.FilePath);
+        string t2 = ReadShared(log.FilePath);
         string sum2 = t2.Substring(t2.IndexOf("Performance - setup2:"));
         Check("setup summary excludes earlier window timings", sum2.Contains("slowest: WiFi") && !sum2.Contains("window scan"));
         log.Dispose();
