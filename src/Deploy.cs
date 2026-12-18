@@ -61,13 +61,13 @@ namespace BalooAutoShutdown
                 "echo Setting up automatic shutdown on %COMPUTERNAME% ...",
                 "echo.",
                 "\"%~dp0" + exeName + "\" /silent",
-                "set \"rc=!errorlevel!\"",
+                "set \"rc=%errorlevel%\"",
                 "echo.",
-                "if \"!rc!\"==\"0\" echo DONE - automatic shutdown is set up on this PC.",
-                "if \"!rc!\"==\"1\" echo PROBLEM - setup ran, but NO shutdown is scheduled. See the logs folder.",
-                "if \"!rc!\"==\"2\" echo PROBLEM - config.ini is missing or has errors. See the logs folder.",
-                "if \"!rc!\"==\"3\" echo PROBLEM - unexpected error. See the crash_*.txt file in the logs folder.",
-                "if \"!rc!\"==\"5\" echo PROBLEM - not running as administrator.",
+                "if \"%rc%\"==\"0\" echo DONE - automatic shutdown is set up on this PC.",
+                "if \"%rc%\"==\"1\" echo PROBLEM - setup ran, but NO shutdown is scheduled. See the logs folder.",
+                "if \"%rc%\"==\"2\" echo PROBLEM - config.ini is missing or has errors. See the logs folder.",
+                "if \"%rc%\"==\"3\" echo PROBLEM - unexpected error. See the crash_*.txt file in the logs folder.",
+                "if \"%rc%\"==\"5\" echo PROBLEM - not running as administrator.",
                 "echo.",
                 "\"%~dp0" + exeName + "\" /status"
             }), written);
@@ -89,7 +89,9 @@ namespace BalooAutoShutdown
                 "   Anyone who can change files in this folder can make it run anything,",
                 "   with full rights, on every PC you install it on.",
                 "   - Keep it on a USB stick you hold, or a network share that only IT can write to.",
-                "   - Do not leave it in a shared folder where store staff can save files."
+                "   - Do not leave it in a shared folder where store staff can save files.",
+                "   - On a share, open it by its \\\\server\\share path, not a mapped drive letter:",
+                "     the admin prompt starts a session where mapped drives don't exist."
             };
             if (hasWifi)
             {
@@ -115,21 +117,21 @@ namespace BalooAutoShutdown
         {
             string text = string.Join("\r\n", new[]
             {
+                // No delayed expansion: it would strip any '!' from the folder path
                 "@echo off",
-                "setlocal EnableDelayedExpansion",
+                "setlocal",
                 "title Baloo's Auto Shutdown Toolkit - " + what,
-                "net session >nul 2>&1",
-                "if errorlevel 1 (",
-                "    echo Asking for administrator rights...",
-                "    set \"_self=%~f0\"",
-                "    set \"_self=!_self:'=''!\"",
-                "    powershell -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process -FilePath '!_self!' -Verb RunAs\"",
-                "    exit /b",
-                ")",
+                "net session >nul 2>&1 || goto :elevate",
                 "cd /d \"%~dp0\"",
                 body,
                 "echo.",
                 "pause",
+                "exit /b",
+                ":elevate",
+                "echo Asking for administrator rights...",
+                "set \"_self=%~f0\"",
+                "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process -FilePath '%_self:'=''%' -Verb RunAs\"",
+                "exit /b",
                 ""
             });
             File.WriteAllText(path, text, new UTF8Encoding(false));

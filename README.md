@@ -179,7 +179,7 @@ The History tab judges each day against the **current** schedule, because Window
 3. On each PC, double-click **`Install on this PC.cmd`** in that folder. It asks for admin rights, applies the settings with no window, and shows the result.
 4. To check a PC later, double-click **`Check status.cmd`**.
 
-**Keep the folder safe.** `Install on this PC.cmd` runs the program next to it as administrator. Anyone who can change files in the folder can run anything on every PC you install it on. Use your own USB stick, or a share only IT can write to, never a folder store staff can save into. If you included `wifi.xml`, it holds the WiFi password in plain text: delete the folder when you're done.
+**Keep the folder safe.** `Install on this PC.cmd` runs the program next to it as administrator. Anyone who can change files in the folder can run anything on every PC you install it on. Use your own USB stick, or a share only IT can write to, never a folder store staff can save into. On a share, run it from the `\\server\share` path, not a mapped drive letter: mapped drives don't exist in the elevated session after the admin prompt. If you included `wifi.xml`, it holds the WiFi password in plain text: delete the folder when you're done.
 
 ### Command line
 

@@ -116,6 +116,14 @@ namespace BalooAutoShutdown
             return doc.ToString();
         }
 
+        /// <summary>True if shutdown.exe args ask for a restart; the /c message is not searched.</summary>
+        public static bool IsRestart(string args)
+        {
+            int ci = args.IndexOf(" /c ", StringComparison.OrdinalIgnoreCase);
+            string head = ci >= 0 ? args.Substring(0, ci) : args;
+            return (" " + head + " ").IndexOf(" /r ", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         public const string ShutdownExe = @"%SystemRoot%\System32\shutdown.exe";
 
         private static dynamic Connect()
@@ -202,7 +210,7 @@ namespace BalooAutoShutdown
                 {
                     string args = (string)exec.Element(ns + "Arguments") ?? "";
                     s.Command = ((string)exec.Element(ns + "Command") + " " + args).Trim();
-                    s.Restart = (" " + args + " ").IndexOf(" /r ", StringComparison.OrdinalIgnoreCase) >= 0;
+                    s.Restart = IsRestart(args);
                     int ti = args.IndexOf("/t ", StringComparison.OrdinalIgnoreCase);
                     int delay;
                     if (ti >= 0 && int.TryParse(new string(args.Substring(ti + 3).TakeWhile(char.IsDigit).ToArray()), out delay)) s.Delay = delay;

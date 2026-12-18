@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BalooAutoShutdown;
@@ -112,6 +113,23 @@ class T
         Check("common time: differs -> null", AppConfig.CommonTime(new[] { "21:20","21:20","21:20","21:20","21:20","18:00","" }) == null);
         Check("common time: none set -> empty", AppConfig.CommonTime(new[] { "","","","","","","" }) == "");
         Check("common time: 9:05 equals 09:05", AppConfig.CommonTime(new[] { "9:05","09:05","","","","","" }) == "09:05");
+        // ---------- review round 1: Skip next, History verdicts, restart flag ----------
+        var wk = new AppConfig { DayTimes = new[] { "21:20","21:20","21:20","21:20","21:20","","" } };
+        DateTime fri = new DateTime(2026, 12, 18, 22, 0, 0);   // a Friday, after the shutdown time
+        Check("next shutdown: Fri 22:00 -> Mon 21:20", wk.NextShutdown(fri) == new DateTime(2026, 12, 21, 21, 20, 0));
+        Check("next shutdown: before today's time -> today", wk.NextShutdown(fri.Date.AddHours(9)) == new DateTime(2026, 12, 18, 21, 20, 0));
+        wk.PauseUntil = new DateTime(2026, 12, 22);
+        Check("next shutdown: paused until Tue -> Tue 21:20", wk.NextShutdown(fri) == new DateTime(2026, 12, 22, 21, 20, 0));
+        wk.PauseUntil = null;
+        Check("next shutdown: no days set -> none", new AppConfig { DayTimes = new[] { "","","","","","","" } }.NextShutdown(fri) == null);
+        DateTime thu = new DateTime(2026, 12, 17);
+        var okDay = History.Summarise(new List<PowerEvent> { new PowerEvent { Time = thu.AddHours(21).AddMinutes(21), ByToolkit = true, IsRequest = true } }, wk, 2, fri);
+        Check("history: toolkit shutdown at 21:21 -> Ok", okDay[1].Verdict == DayVerdict.Ok);
+        var missed = History.Summarise(new List<PowerEvent> { new PowerEvent { Time = thu.AddHours(8), After = PowerState.On } }, wk, 2, fri);
+        Check("history: PC on, no shutdown -> Bad", missed[1].Verdict == DayVerdict.Bad);
+        Check("history: later today -> Info", History.Summarise(new List<PowerEvent>(), wk, 1, fri.Date.AddHours(9))[0].Result == "Later today");
+        Check("restart flag: /r action", ShutdownTask.IsRestart("/r /f /t 60 /c \"x\""));
+        Check("restart flag: ' /r ' in message ignored", !ShutdownTask.IsRestart("/s /f /t 60 /c \"Save work /r now\""));
         Console.WriteLine(fail == 0 ? "ALL PASS" : fail + " FAILED");
         return fail;
     }
