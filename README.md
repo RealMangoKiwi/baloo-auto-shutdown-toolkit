@@ -242,6 +242,7 @@ PAUSE_UNTIL=
 - **Not code-signed.** Windows SmartScreen may show "Windows protected your PC" the first time (click *More info*, then *Run anyway*). Some antivirus tools may flag an unsigned app that schedules shutdowns. A code-signing certificate fixes both.
 - **WiFi names on Windows 11 24H2 and newer:** apps can only see them if Location services are on. If they're off, the app says so.
 - **Domain-joined PCs:** the time server setting is ignored; the domain's time source is always used.
+- **One copy per PC.** The app keeps one scheduled task per PC. When it sets up, skips, resumes or removes the task, it also deletes any other task it made, so a renamed task never keeps running under its old name. A second copy with a different task name (for example, a weekly restart next to a nightly shutdown) would have its task deleted.
 
 ## Building from source
 
