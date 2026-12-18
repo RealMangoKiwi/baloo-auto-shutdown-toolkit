@@ -343,6 +343,12 @@ namespace BalooAutoShutdown
             if (_c.IsPaused)
                 _log.Warn("Paused: no " + _c.ActionWord + " before " + _c.PauseUntil.Value.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture));
             _log.Detail("Action: " + s.Command);
+            try
+            {
+                foreach (string old in ShutdownTask.DeleteOthers(_c.TaskName))
+                    _log.Info("Task name changed - removed old task '" + old + "'");
+            }
+            catch (Exception ex) { _log.Warn("Could not check for an old task under another name: " + ex.Message); }
             string diff = ShutdownTask.Mismatch(s, _c);
             if (diff != null) _log.Warn("The task doesn't match the settings: " + diff);
             if (!s.Enabled) { _log.Warn("The task is disabled in Task Scheduler"); return false; }

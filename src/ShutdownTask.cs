@@ -85,7 +85,7 @@ namespace BalooAutoShutdown
             var doc = new XElement(Ns + "Task",
                 new XAttribute("version", "1.2"),
                 new XElement(Ns + "RegistrationInfo",
-                    new XElement(Ns + "Author", "Baloo's Auto Shutdown Toolkit"),
+                    new XElement(Ns + "Author", Author),
                     new XElement(Ns + "Description", (c.Restart ? "Restarts" : "Shuts down") + " this PC: " + c.ScheduleText + ". Managed by Baloo's Auto Shutdown Toolkit.")),
                 triggers,
                 new XElement(Ns + "Principals",
@@ -144,6 +144,44 @@ namespace BalooAutoShutdown
         {
             try { if (o != null && Marshal.IsComObject(o)) Marshal.FinalReleaseComObject(o); }
             catch (Exception) { }
+        }
+
+        /// <summary>Marks tasks this toolkit made, so a renamed task can be found and removed.</summary>
+        public const string Author = "Baloo's Auto Shutdown Toolkit";
+
+        /// <summary>Names of tasks by this toolkit other than 'keep', from (name, author) pairs.</summary>
+        public static List<string> StaleTasks(IEnumerable<KeyValuePair<string, string>> tasks, string keep)
+        {
+            return tasks.Where(t => t.Value == Author && !string.Equals(t.Key, keep, StringComparison.OrdinalIgnoreCase))
+                        .Select(t => t.Key).ToList();
+        }
+
+        /// <summary>Deletes this toolkit's tasks in the root folder except 'keep' (left behind by a task rename). Returns their names.</summary>
+        public static List<string> DeleteOthers(string keep)
+        {
+            var found = new List<KeyValuePair<string, string>>();
+            dynamic svc = null, folder = null, tasks = null;
+            try
+            {
+                svc = Connect();
+                folder = svc.GetFolder("\\");
+                tasks = folder.GetTasks(1);   // TASK_ENUM_HIDDEN
+                foreach (dynamic t in tasks)
+                {
+                    try
+                    {
+                        XDocument x = XDocument.Parse((string)t.Xml);
+                        XElement a = x.Descendants(x.Root.Name.Namespace + "Author").FirstOrDefault();
+                        found.Add(new KeyValuePair<string, string>((string)t.Name, a != null ? a.Value : ""));
+                    }
+                    catch (Exception) { }   // a task we can't read is not ours to delete
+                    finally { Release(t); }
+                }
+            }
+            finally { Release(tasks); Release(folder); Release(svc); }
+            List<string> stale = StaleTasks(found, keep);
+            foreach (string name in stale) Delete(name);
+            return stale;
         }
 
         public static void Register(AppConfig c)

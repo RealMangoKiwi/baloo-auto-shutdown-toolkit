@@ -130,6 +130,10 @@ class T
         Check("history: later today -> Info", History.Summarise(new List<PowerEvent>(), wk, 1, fri.Date.AddHours(9))[0].Result == "Later today");
         Check("restart flag: /r action", ShutdownTask.IsRestart("/r /f /t 60 /c \"x\""));
         Check("restart flag: ' /r ' in message ignored", !ShutdownTask.IsRestart("/s /f /t 60 /c \"Save work /r now\""));
+        var listed = new[] { new KeyValuePair<string, string>("Auto Shutdown", ShutdownTask.Author), new KeyValuePair<string, string>("Shop Shutdown", ShutdownTask.Author),
+                             new KeyValuePair<string, string>("OneDrive Update", "Microsoft"), new KeyValuePair<string, string>("shop shutdown", ShutdownTask.Author) };
+        var stale = ShutdownTask.StaleTasks(listed, "Shop Shutdown");
+        Check("rename cleanup: only our other task", stale.Count == 1 && stale[0] == "Auto Shutdown");
         Console.WriteLine(fail == 0 ? "ALL PASS" : fail + " FAILED");
         return fail;
     }

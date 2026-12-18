@@ -26,7 +26,6 @@ namespace BalooAutoShutdown
 
         private readonly string _configPath = AppConfig.DefaultPath;
         private AppConfig _saved;          // what is in config.ini
-        private string _appliedTaskName;   // task the PC runs now; a rename removes it only after a successful apply
         private Logger _log;
         private bool _dirty;
         private bool _loading;
@@ -692,7 +691,6 @@ namespace BalooAutoShutdown
         {
             bool existed = File.Exists(_configPath);
             _saved = AppConfig.Load(_configPath);
-            _appliedTaskName = _saved.TaskName;
             _log = new Logger(_saved.LogsDir) { Verbose = _saved.DebugLog || Program.DebugArg };
             _log.Line += OnLogLine;
             _log.Info(Program.AppName + " " + Program.Version + " started. Settings: " + _configPath);
@@ -878,26 +876,12 @@ namespace BalooAutoShutdown
             {
                 SetBusy(false);
             }
-            if (r != null && r.TaskOk) RemoveRenamedTask(c.TaskName);
             await RefreshStatusAsync();
             await RefreshWifiAsync(false);
             if (r != null && c.PlaySound)
             {
                 if (r.TaskOk) SystemSounds.Asterisk.Play(); else SystemSounds.Hand.Play();
             }
-        }
-
-        // Runs only once the task exists under its new name, so a rename never leaves the PC with no task
-        private void RemoveRenamedTask(string newName)
-        {
-            string oldTask = _appliedTaskName;
-            _appliedTaskName = newName;
-            if (string.IsNullOrWhiteSpace(oldTask) || string.Equals(oldTask, newName, StringComparison.OrdinalIgnoreCase)) return;
-            try
-            {
-                if (ShutdownTask.Delete(oldTask)) _log.Info("Task name changed - removed old task '" + oldTask + "'");
-            }
-            catch (Exception ex) { _log.Warn("Could not remove old task '" + oldTask + "': " + ex.Message); }
         }
 
         private async Task RemoveTaskAsync()

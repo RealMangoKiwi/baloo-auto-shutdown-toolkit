@@ -121,8 +121,8 @@ namespace BalooAutoShutdown
                 "@echo off",
                 "setlocal",
                 "title Baloo's Auto Shutdown Toolkit - " + what,
-                "net session >nul 2>&1 || goto :elevate",
-                "cd /d \"%~dp0\"",
+                "fltmc >nul 2>&1 || goto :elevate",   // unlike net session, works with the Server service off
+                "pushd \"%~dp0\"",   // cd /d can't enter a \\server\share path
                 body,
                 "echo.",
                 "pause",
